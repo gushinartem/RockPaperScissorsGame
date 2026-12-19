@@ -1,6 +1,92 @@
 ﻿@page
 @model IndexModel
 
-<div class="text-center">
-    <h1>Here is Rock Paper Scirssors Task #4</h1>
-</div>
+
+<h1>Edit moves</h1>
+<form  method="post">
+    <ul id="lines">
+        @for(int i = 0; i < Model.Moves.Count; i++)
+        {
+            <li>
+                <span class="drag-handle title="Drag to reorder">☰</span>
+                <input type="text" name="Moves[@i]" value="@Model.Moves[i]"/>
+                <button class="btn-delete" type="button">Delete</button>
+            </li>  
+        }
+    </ul>
+    <button type="button" id="btn-add">Add move</button>
+    <button type="submit">Save</button>
+</form>
+
+@*
+    template for generating new li in drag-drop list
+*@
+<template id="move-template">
+    <li draggable="true">
+        <span class="drag-handle title="Drag to reorder">☰</span>
+        <input type="text" name="Moves[0]" value="" />
+        <button class="btn-delete" type="button">Delete</button>
+    </li>  
+</template>
+
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <script>
+        const list = document.getElementById('lines');
+        const addBtn = document.getElementById("btn-add");
+        const template = document.getElementById("move-template")
+
+
+        // base for generated names of moves
+        const starts = ["Os", "Bor", "Kra", "Zy", "Vel", "Thar", "Mor", "Ael", "Ny", "Dra", "Ka", "Fen"];
+        const middles = ["i", "a", "o", "ar", "en", "ur", "al"];
+        const ends = ["ris", "g", "ken", "dor", "nix", "rax", "th", "on", "mir"];
+
+
+        function pick(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function randomName() {
+            const used = [...list.querySelectorAll("input")].map(i => i.value);
+            let name;
+            do{
+                name = pick(starts) + pick(middles) + pick(ends);
+            }while(used.includes(name));
+            return name;
+        }
+
+        // reindex all input.names by their new position in drag-drop list
+        function reIndex() {
+            list.querySelectorAll('li').forEach((li, i) => {
+                li.querySelector('input').name = `Moves[${i}]`;
+            });
+        }
+
+        new Sortable(list, {
+            handle: ".drag-handle",
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+            forceFallback: true,
+            fallbackClass: "sortable-fallback",
+            onEnd: reIndex
+        });
+
+        list.addEventListener('click' ,e => {
+            if(e.target.classList.contains("btn-delete")){
+                e.target.closest('li').remove();
+                reIndex();
+            }
+        });
+        addBtn.addEventListener('click' , e => {
+
+            list.appendChild(template.content.cloneNode(true));
+            reIndex();
+            list.lastElementChild.querySelector('input').value = randomName();
+        })
+   
+
+        
+    </script>
+}
