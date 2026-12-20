@@ -11,6 +11,8 @@ namespace SuLiFa.Pages
         [BindProperty]
         [MinLength(3, ErrorMessage ="The number of moves should be more or equal to 3")]
         [OddCountList]
+        [NoEmptyMoves]
+        [UniqueMoves]
         public List<string> Moves { get; set; } = new();
         public void OnGet()
         {
