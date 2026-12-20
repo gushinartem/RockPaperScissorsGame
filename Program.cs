@@ -1,3 +1,5 @@
+using SuLiFa.Services;
+
 namespace SuLiFa
 {
     public class Program
@@ -11,7 +13,10 @@ namespace SuLiFa
             // Services for sessions
             builder.Services.AddDistributedMemoryCache();
             builder.Services.AddSession();
+            builder.Services.AddHttpContextAccessor();
 
+            builder.Services.AddSingleton<GameService>();
+            builder.Services.AddScoped<GameSessionService>();
 
             var app = builder.Build();
 

@@ -4,19 +4,21 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using SuLiFa.Attributes;
+using SuLiFa.Enums;
+using SuLiFa.Services;
+using System.Security.Cryptography;
+using System.Text;
 namespace SuLiFa.Pages
 {
     public class IndexModel : PageModel
     {
-        public enum GameResult 
-        { 
-            Win,
-            Loss,
-            Draw,
-
+        public GameSessionService _gameSession { get; set; }
+        public GameService _game { get; set; }
+        public IndexModel(GameService game, GameSessionService gameSession)
+        {
+            _game = game;
+            _gameSession = gameSession;
         }
-
-
 
         [BindProperty]
         [MinLength(3, ErrorMessage ="The number of moves should be more or equal to 3")]
@@ -24,14 +26,16 @@ namespace SuLiFa.Pages
         [NoEmptyMoves]
         [UniqueMoves]
         public List<string> Moves { get; set; } = new();
-        public int randomNum { get; set; }
+        public string? Hmac { get; set; }
+        public string? Key { get; set; }
+        public int ComputerMoveId { get; set; }
+
 
         public GameResult? Result { get; set; } = null;
         public void OnGet()
         {
             LoadMoves();
-            int dice = Random.Shared.Next(1, 7);
-            randomNum = dice;
+            CalculateHmac();
         }
 
         public IActionResult OnPostSettings()
@@ -40,41 +44,44 @@ namespace SuLiFa.Pages
             {
                 return Page();
             }
-            int dice = Random.Shared.Next(1, 7);
-            randomNum = dice;
+            CalculateHmac();
             var json = JsonSerializer.Serialize(Moves);
             HttpContext.Session.SetString("moves", json);
             return RedirectToPage();
         }
 
-        public IActionResult OnPostPlay(int userMoveId, int randomN)
+        public IActionResult OnPostPlay(int userMoveId)
         {
-            randomNum = randomN;
             LoadMoves();
-            if(userMoveId < 0 || userMoveId >= Moves.Count)
-            {
-                return RedirectToPage();
-            }
-            if(userMoveId == 0)
-            {
-                Result = GameResult.Draw;
-            }
-            if(userMoveId == 1)
-            {
-                Result = GameResult.Win;
-            }
-            if(userMoveId == 2)
-            {
-                Result = GameResult.Loss;
-            }
+            GetComputerHash();
+            Result = _game.Decide(userMoveId, ComputerMoveId , Moves);
+            CleanUp();
             return Page();
         }
+
+
+
+
+
         private void LoadMoves()
         {
-            var json = HttpContext.Session.GetString("moves");
-            Moves = json == null
-                ? new List<string> { "Rook", "Scissors", "Paper" }
-                : JsonSerializer.Deserialize<List<string>>(json);
+            Moves = _gameSession.MovesFromSession();
+        }
+
+        private void CalculateHmac()
+        {
+            int compMoveId = _game.GenerateMove(Moves);
+            (string key, string mac) = _game.CalculateHash(Moves[compMoveId]);
+            Hmac = mac;
+            _gameSession.LoadComputerHash(compMoveId, key, mac);
+        }
+        private void GetComputerHash()
+        {
+            (Key, Hmac, ComputerMoveId) = _gameSession.GetComputerHash();
+        }
+        private void CleanUp()
+        {
+            _gameSession.CleanUpSession();
         }
     }
 }
