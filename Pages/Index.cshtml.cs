@@ -12,13 +12,16 @@ namespace SuLiFa.Pages
 {
     public class IndexModel : PageModel
     {
-        public GameSessionService _gameSession { get; set; }
-        public GameService _game { get; set; }
+        private GameSessionService _gameSession { get; set; }
+        private GameService _game { get; set; }
+
+
         public IndexModel(GameService game, GameSessionService gameSession)
         {
             _game = game;
             _gameSession = gameSession;
         }
+
 
         [BindProperty]
         [MinLength(3, ErrorMessage ="The number of moves should be more or equal to 3")]
@@ -26,12 +29,14 @@ namespace SuLiFa.Pages
         [NoEmptyMoves]
         [UniqueMoves]
         public List<string> Moves { get; set; } = new();
+
+
         public string? Hmac { get; set; }
         public string? Key { get; set; }
         public int ComputerMoveId { get; set; }
-
-
         public GameResult? Result { get; set; } = null;
+
+
         public void OnGet()
         {
             LoadMoves();
@@ -42,8 +47,9 @@ namespace SuLiFa.Pages
         {
             if (!ModelState.IsValid)
             {
-                return Page();
+                return RedirectToPage();
             }
+
             CalculateHmac();
             var json = JsonSerializer.Serialize(Moves);
             HttpContext.Session.SetString("moves", json);
@@ -53,7 +59,8 @@ namespace SuLiFa.Pages
         public IActionResult OnPostPlay(int userMoveId)
         {
             LoadMoves();
-            GetComputerHash();
+            if (userMoveId < 0 || userMoveId >= Moves.Count) { return Page(); }
+            if (!GetComputerHash()) return RedirectToPage();
             Result = _game.Decide(userMoveId, ComputerMoveId , Moves);
             CleanUp();
             return Page();
@@ -75,9 +82,12 @@ namespace SuLiFa.Pages
             Hmac = mac;
             _gameSession.LoadComputerHash(compMoveId, key, mac);
         }
-        private void GetComputerHash()
+        private bool GetComputerHash()
         {
             (Key, Hmac, ComputerMoveId) = _gameSession.GetComputerHash();
+            if (ComputerMoveId == -1) return false;
+            return true;
+            
         }
         private void CleanUp()
         {

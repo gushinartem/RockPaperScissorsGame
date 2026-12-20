@@ -7,8 +7,6 @@ namespace SuLiFa.Services
     {
         public GameResult Decide(int user , int computer , List<string> moves)
         {
-            Console.WriteLine(user);
-            Console.WriteLine(computer);
             int d = (computer - user + moves.Count) % moves.Count;
             if (d == 0) return GameResult.Draw;
             return d <= moves.Count / 2 ? GameResult.Win : GameResult.Loss;

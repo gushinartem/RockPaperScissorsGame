@@ -7,7 +7,7 @@ namespace SuLiFa.Services
     public class GameSessionService
     {
 
-        public readonly ISession _session;
+        private readonly ISession _session;
 
 
         public GameSessionService(IHttpContextAccessor accessor)
@@ -20,7 +20,7 @@ namespace SuLiFa.Services
         {
             var json = _session.GetString("moves");
             return json == null
-                ? new List<string> { "Rook", "Scissors", "Paper" }
+                ? new List<string> { "Rock", "Scissors", "Paper" }
                 : JsonSerializer.Deserialize<List<string>>(json);
         }
 
@@ -33,10 +33,16 @@ namespace SuLiFa.Services
 
         public (string , string , int) GetComputerHash()
         {
-            string key = JsonSerializer.Deserialize<string>(_session.GetString("key"));
-            string hmac = JsonSerializer.Deserialize<string>(_session.GetString("mac")); ;
-            int compMoveId = JsonSerializer.Deserialize<int>(_session.GetString("compMoveId"));
-            return (key, hmac, compMoveId);
+            var key = _session.GetString("key");
+            var mac = _session.GetString("mac");
+            var id = _session.GetString("compMoveId");
+
+            if (key is null || mac is null || id is null) return ("" ,"" , -1);
+            return (
+                JsonSerializer.Deserialize<string>(key)!,
+                JsonSerializer.Deserialize<string>(mac)!,
+                JsonSerializer.Deserialize<int>(id)
+            );
         }
 
 

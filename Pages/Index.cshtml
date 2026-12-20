@@ -33,7 +33,7 @@ else
     <h2>@Model.Result</h2>
     <p>The key : @Model.Key</p>
     <p>Computer's move : @Model.Moves[Model.ComputerMoveId]</p>
-    <button><a asp-page="Index">Again</a></button>
+    <a type="button" asp-page="Index">Again</a>
 }
 
 
@@ -215,6 +215,9 @@ else
         // div listener
         allMovesDiv?.addEventListener("click" , e=> {
             if(e.target.matches("p")){
+                if(e.target.id < 0 || e.target.id >= @Model.Moves.Count){
+                    chosenMoveDiv.textContent = "The index of move should not exceed the number of Moves in list";
+                }
                 moveInput.value = e.target.id;
                 chosenMoveDiv.textContent = e.target.textContent;
                 playBtn.disabled = false;
