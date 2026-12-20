@@ -1,4 +1,4 @@
-﻿namespace SuLiFa.Services
+﻿ namespace SuLiFa.Services
 {
     public class GameService
     {

@@ -2,31 +2,80 @@
 @model IndexModel
 
 
-<h1>Edit moves</h1>
-<p>Rule of order:
-    each move beats two consequetive moves after it
+
+<p>Computer's commitment (HMAC-SHA256): <code>@Model.randomNum</code></p>
+@if(Model.Result is null)
+{
+    <div id="chosen-move-div">
+        Choose your move
+    </div>
+
+    <br/>
+    <p>Available moves</p>
+    <div id="all-moves-div">
+        @for(int i = 0; i < Model.Moves.Count; i++)
+        {
+            <div class="move-div">
+                <p id="@i">@Model.Moves[i]</p>
+            </div>
+        }
+    </div>
+
+    <form id="play-form" method="post" asp-page-handler="Play">
+        <input type="hidden" id="move-input" value="" name="userMoveId" />
+        <input type="hidden" id="hash" value="@Model.randomNum" name="randomN" />
+        <button type="submit"  id="btn-play" disabled>Play</button>
+    </form>
+
+    <button type="button" id="btn-settings">Settings</button>
+}
+else
+{
+    <h2>@Model.Result</h2>
+    <button><a asp-page="Index">Again</a></button>
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<dialog id="settings-dialog">
+    <h1>Edit moves</h1>
+    <p>Rule of order:
+    each move beats two consequetive moves after it</p>
     <p>
         Example:
             Rock
             Scissors
             Paper
     </p>
-</p>
-<form id="settingsForm"  method="post">
-    <ul id="lines">
-        @for(int i = 0; i < Model.Moves.Count; i++)
-        {
-            <li>
-                <span class="drag-handle" title="Drag to reorder">☰</span>
-                <input type="text" name="Moves[@i]" value="@Model.Moves[i]"/>
-                <button class="btn-delete" type="button">Delete</button>
-            </li>  
-        }
-    </ul>
-    <span id="moves-error" asp-validation-for="Moves"></span>
-    <button type="button" id="btn-add">Add move</button>
-    <button type="submit">Save</button>
-</form>
+    <form id="settings-form"  method="post" asp-page-handler="Settings">
+        <ul id="moves-li">
+            @for(int i = 0; i < Model.Moves.Count; i++)
+            {
+                <li>
+                    <span class="drag-handle" title="Drag to reorder">☰</span>
+                    <input type="text" name="Moves[@i]" value="@Model.Moves[i]"/>
+                    <button class="btn-delete" type="button">Delete</button>
+                </li>  
+            }
+        </ul>
+        <span id="moves-error" asp-validation-for="Moves"></span>
+        <button type="button" id="btn-add">Add move</button>
+        <button type="submit">Save</button>
+    </form>
+</dialog>
+
 
 @*
     template for generating new li in drag-drop list
@@ -48,14 +97,21 @@
 
     <script>
         // get DOM's elements
-        const list = document.getElementById('lines');
+        const list = document.getElementById('moves-li');
         const addBtn = document.getElementById("btn-add");
         const template = document.getElementById("move-template");
         const error = document.getElementById("moves-error");
-        const settingsForm = document.getElementById("settingsForm");
+        const settingsForm = document.getElementById("settings-form");
+        const settingsBtn = document.getElementById("btn-settings");
+        const settingsDialog = document.getElementById("settings-dialog");
+        const allMovesDiv = document.getElementById("all-moves-div");
+        const chosenMoveDiv = document.getElementById("chosen-move-div");
+        const playBtn = document.getElementById("btn-play");
+        const moveInput = document.getElementById("move-input");
+        const againBtn = document.getElementById("btn-again");
 
         const MIN_MOVES = 3;
-
+        
 
         // base for generated names of moves
         const starts = ["Os", "Bor", "Kra", "Zy", "Vel", "Thar", "Mor", "Ael", "Ny", "Dra", "Ka", "Fen"];
@@ -117,7 +173,7 @@
         }
 
 
-
+        // create sortable js on drag-and-drop
         new Sortable(list, {
             handle: ".drag-handle",
             animation: 500,
@@ -127,8 +183,6 @@
             forceFallback: true,
             fallbackClass: "sortable-fallback",
 
-            // the dragged element should be added to the body
-            fallbackOnBody: true,
 
             onEnd: reIndex
         });
@@ -148,7 +202,7 @@
             reIndex();
             list.lastElementChild.querySelector('input').value = randomName();
             if(error.hasChildNodes()) showErrors(validateMoves());
-        })
+        });
         settingsForm.addEventListener("submit" , e => {
             const errors = validateMoves();
             showErrors(errors);
@@ -156,10 +210,23 @@
                 e.preventDefault();
             }
         });
-        list.addEventListener("input", () =>{
+        list.addEventListener("input", e =>{
             if(error.hasChildNodes()) showErrors(validateMoves());
         });
+        settingsBtn.addEventListener("click" , e => {
+            settingsDialog.showModal();
+        });
+        
 
+        // div listener
+        allMovesDiv.addEventListener("click" , e=> {
+            if(e.target.matches("p")){
+                moveInput.value = e.target.id;
+                chosenMoveDiv.textContent = e.target.textContent;
+                playBtn.disabled = false;
+            }
+            
+        });
         
     </script>
 }
